@@ -1,0 +1,29 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content="noindex,nofollow"><meta name=referrer content=no-referrer><title>淬练 TEMPER · 邀请体验</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(125deg,#071f18 35%,#0f432c 83%,#93f45c 83.2%,#05261b 83.6%);display:grid;place-items:center;color:white;font:16px/1.6 system-ui}main{width:min(88%,400px);padding:32px 0}b{font:italic 900 20px Arial}b:before{content:'';display:inline-block;background:#baff73;width:10px;height:18px;transform:skew(-25deg);margin-right:12px}h1{margin:52px 0 0}p{font-size:14px;color:#d5e6dc}form{padding:24px 18px;background:#07281fee;border:1px solid #ffffff32;border-radius:16px;margin:24px 0}input,button{font:inherit;border:none;border-radius:10px;padding:14px;width:100%;margin-top:10px}button{font-weight:bold;color:#0a2c1e;background:#bbff77}output{display:block;color:#ffddaa;font-size:14px;margin-top:6px}</style>
+<main><b>淬练　TEMPER</b><h1>杭州白洋店</h1><p>会员端体验邀请 · 新用户与老会员</p>
+<form><label>体验口令<input type=password required autocomplete=off placeholder="请粘贴新的体验口令" autocapitalize=off spellcheck=false maxlength=80></label><output aria-live=polite></output><button>进入体验　↗</button></form>
+<p>本机演示，所有预约和支付均为模拟。请勿填写真实个人信息。</p></main>
+<script>
+;(()=>{const form=document.querySelector('form'),out=document.querySelector('output'),btn=document.querySelector('button')
+let bundle
+form.onsubmit=async e=>{
+e.preventDefault()
+if(!window.crypto||!crypto.subtle){out.textContent='当前浏览器不支持安全解密，请在系统浏览器中打开。';return}
+btn.disabled=true
+try{
+out.textContent='正在加载体验包…'
+if(!bundle){let r=await fetch('./data.bin',{signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(25000):undefined});if(!r.ok)throw Error();let a=new Uint8Array(await r.arrayBuffer());if(a.length<1000000)throw Error();bundle=a}
+let a=bundle,enc=new TextEncoder(),v=document.querySelector('input').value.trim()
+let key=await crypto.subtle.importKey('raw',enc.encode(v),'PBKDF2',false,['deriveKey'])
+out.textContent='正在验证口令…'
+let k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:a.slice(0,16),iterations:600000,hash:'SHA-256'},key,{name:'AES-GCM',length:256},false,['decrypt'])
+let raw
+try{raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:a.slice(16,28)},k,a.slice(28))}
+catch{out.textContent='口令不匹配，请复制本次邀请的新口令。';return}
+const payload=JSON.parse(new TextDecoder().decode(raw))
+let urls={}
+for(const [n,b] of Object.entries(payload.media))urls[n]=URL.createObjectURL(new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:n.endsWith('png')?'image/png':'image/jpeg'}))
+window.clubAssets=urls
+document.open();document.write(payload.html);document.close()
+}catch(err){out.textContent='加载未完成，请检查网络后重试，或用系统浏览器打开。'}finally{btn.disabled=false}}
+})();</script></html>
